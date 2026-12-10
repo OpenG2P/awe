@@ -49,6 +49,22 @@ REGISTRY_CHANGE_REQUEST_ARTIFACT = "registry.change_request"
 REGISTRY_INTAKE_FORM_ARTIFACT = "registry.intake_form"
 
 
+def _policy_keys(policy_key: Optional[list[str]]) -> list[str]:
+    """Policy keys from a repeated ``policy_key`` parameter, blanks dropped.
+
+    A caller that serves several policies (a registry with one policy per
+    register and per intake form) passes all of them, so it sees only its own
+    tasks: one assignee can approve for several callers on the same AWE.
+    """
+    if isinstance(policy_key, str):
+        values = [policy_key]
+    elif isinstance(policy_key, (list, tuple)):
+        values = list(policy_key)
+    else:  # not passed (a direct call sees FastAPI's Query default here)
+        values = []
+    return [k.strip() for k in values if isinstance(k, str) and k.strip()]
+
+
 def _require_assignee_id(identity: CallerIdentity) -> Union[str, JSONResponse]:
     if not identity.assignee_id:
         return error(
@@ -66,6 +82,10 @@ def _require_assignee_id(identity: CallerIdentity) -> Union[str, JSONResponse]:
 )
 async def task_stats(
     status_filter: Optional[str] = Query(default=None, alias="status"),
+    policy_key: Optional[list[str]] = Query(
+        default=None,
+        description="Count only tasks of these policies. Repeat to pass several.",
+    ),
     identity: CallerIdentity = Depends(current_identity),
     session: AsyncSession = Depends(get_db),
 ):
@@ -76,6 +96,9 @@ async def task_stats(
     task_filters = [ApprovalTask.assignee == assignee_id]
     if status_filter:
         task_filters.append(ApprovalTask.status == status_filter)
+    policy_keys = _policy_keys(policy_key)
+    if policy_keys:
+        task_filters.append(ApprovalRequest.policy_key.in_(policy_keys))
 
     count_stmt = (
         select(
@@ -122,9 +145,16 @@ async def list_tasks(
         ),
     ),
     request_id: Optional[str] = Query(default=None),
+    task_id: Optional[str] = Query(
+        default=None,
+        description="One task, e.g. to check it belongs to the caller's policies before acting on it.",
+    ),
     status_filter: Optional[str] = Query(default=None, alias="status"),
     artifact_type: Optional[str] = Query(default=None),
-    policy_key: Optional[str] = Query(default=None),
+    policy_key: Optional[list[str]] = Query(
+        default=None,
+        description="Only tasks of these policies. Repeat to pass several.",
+    ),
     search_text: Optional[str] = Query(
         default=None,
         description="Case-insensitive substring match against task search_text.",
@@ -160,16 +190,19 @@ async def list_tasks(
         task_filters.append(ApprovalTask.assignee == assignee)
     if request_id:
         task_filters.append(ApprovalTask.request_id == request_id)
+    if isinstance(task_id, str) and task_id:
+        task_filters.append(ApprovalTask.id == task_id)
     if status_filter:
         task_filters.append(ApprovalTask.status == status_filter)
 
     request_filters = []
     search_needle = (search_text or "").strip()
-    needs_request_join = bool(artifact_type or policy_key or search_needle)
+    policy_keys = _policy_keys(policy_key)
+    needs_request_join = bool(artifact_type or policy_keys or search_needle)
     if artifact_type:
         request_filters.append(ApprovalRequest.artifact_type == artifact_type)
-    if policy_key:
-        request_filters.append(ApprovalRequest.policy_key == policy_key)
+    if policy_keys:
+        request_filters.append(ApprovalRequest.policy_key.in_(policy_keys))
     if search_needle:
         pattern = f"%{search_needle}%"
         request_filters.append(

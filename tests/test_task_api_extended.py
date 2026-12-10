@@ -224,3 +224,47 @@ async def test_claim_and_decide_errors(client, admin_token, service_token) -> No
     )
     assert resp.status_code == 200
     assert resp.json()["total"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_tasks_and_stats_scoped_to_several_policies(client, admin_token, service_token) -> None:
+    """One approver serving two registries sees only the policies the caller names."""
+    for key, artifact_type, artifact_id in (
+        ("scope.intake_form.farmer", "registry.intake_form", "farmer-if-1"),
+        ("scope.change_request.farmer", "registry.change_request", "farmer-cr-1"),
+        ("scope.intake_form.agent", "registry.intake_form", "agent-if-1"),
+    ):
+        await _setup_request(
+            client, admin_token, service_token,
+            policy_key=key, artifact_type=artifact_type, artifact_id=artifact_id,
+        )
+    alice = auth_header(_user_token("u-alice"))
+    farmer = "policy_key=scope.intake_form.farmer&policy_key=scope.change_request.farmer"
+
+    resp = await client.get(f"/v1/awe/tasks?{farmer}", headers=alice)
+    assert resp.status_code == 200, resp.text
+    assert {t["artifact_id"] for t in resp.json()["items"]} == {"farmer-if-1", "farmer-cr-1"}
+
+    resp = await client.get(
+        f"/v1/awe/tasks?{farmer}&artifact_type=registry.intake_form", headers=alice
+    )
+    assert [t["artifact_id"] for t in resp.json()["items"]] == ["farmer-if-1"]
+
+    resp = await client.get("/v1/awe/tasks?policy_key=scope.intake_form.agent", headers=alice)
+    assert [t["artifact_id"] for t in resp.json()["items"]] == ["agent-if-1"]
+
+    resp = await client.get(f"/v1/awe/tasks/stats?{farmer}", headers=alice)
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"total": 2, "change_request_count": 1, "intake_form_count": 1}
+
+    resp = await client.get("/v1/awe/tasks/stats?policy_key=scope.intake_form.agent", headers=alice)
+    assert resp.json() == {"total": 1, "change_request_count": 0, "intake_form_count": 1}
+
+    # A caller checks a task is one of its policies before acting on it.
+    agent_task = (await client.get("/v1/awe/tasks?policy_key=scope.intake_form.agent", headers=alice)).json()["items"][0]["id"]
+    resp = await client.get(f"/v1/awe/tasks?assignee=&task_id={agent_task}&{farmer}", headers=alice)
+    assert resp.json()["total"] == 0
+    resp = await client.get(
+        f"/v1/awe/tasks?assignee=&task_id={agent_task}&policy_key=scope.intake_form.agent", headers=alice
+    )
+    assert [t["id"] for t in resp.json()["items"]] == [agent_task]
