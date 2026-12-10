@@ -1797,6 +1797,27 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "name": "policy_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Count only tasks of these policies. Repeat to pass several.",
+              "title": "Policy Key"
+            },
+            "description": "Count only tasks of these policies. Repeat to pass several."
           }
         ],
         "responses": {
@@ -1872,6 +1893,24 @@
             }
           },
           {
+            "name": "task_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One task, e.g. to check it belongs to the caller's policies before acting on it.",
+              "title": "Task Id"
+            },
+            "description": "One task, e.g. to check it belongs to the caller's policies before acting on it."
+          },
+          {
             "name": "status",
             "in": "query",
             "required": false,
@@ -1910,14 +1949,19 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "Only tasks of these policies. Repeat to pass several.",
               "title": "Policy Key"
-            }
+            },
+            "description": "Only tasks of these policies. Repeat to pass several."
           },
           {
             "name": "search_text",
