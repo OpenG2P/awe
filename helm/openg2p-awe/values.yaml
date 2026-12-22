@@ -16,7 +16,7 @@ global:
   # Internal IAM staff-portal-api URL (self-registration of the AWE tile).
   iamServiceUrl: 'http://commons-services-iam-staff-portal-api'
   # OIDC client the admin SPA redirects to for login
-  aweAdminPortalClientId: 'awe-admin-portal'
+  aweAdminPortalClientId: 'awe-staff'
   # Service-account client used by AWE to call Keycloak admin API (for
   # `role:` and `group:` approver rule resolution)
   aweAdminResolverClientId: 'awe-admin-resolver'
@@ -62,11 +62,11 @@ postgres-init:
 # shared `staff` realm. Mirrors the pattern used by openg2p-registry.
 #
 # What keycloak-init does automatically:
-#   1. Creates clients `awe-admin-portal` and `awe-admin-resolver` with
+#   1. Creates clients `awe-staff` and `awe-admin-resolver` with
 #      service accounts enabled (keycloak-init always sets
 #      `serviceAccountsEnabled: true` for created clients).
-#   2. Materialises the `awe-admin` client role on awe-admin-portal.
-#   3. Creates K8s Secrets named after each clientId (`awe-admin-portal`,
+#   2. Materialises the `awe-admin` client role on awe-staff.
+#   3. Creates K8s Secrets named after each clientId (`awe-staff`,
 #      `awe-admin-resolver`) with key `client_secret`. The init job reads
 #      these on subsequent runs so Keycloak and K8s stay in lock-step.
 #   4. Maps roles from the `users:` block — including role mappings on
@@ -96,7 +96,7 @@ keycloak-init:
   realms:
     staff:
       clients:
-        - clientId: awe-admin-portal
+        - clientId: awe-staff
           name: AWE Admin Portal
           description: OIDC client used by AWE's bundled admin SPA for policy authors.
           # SPA ⇒ public client with PKCE + Web Origins for the browser-side
@@ -134,7 +134,7 @@ keycloak-init:
         # Gets AWE_ADMIN so first-install operators can log into the admin SPA.
         - username: admin
           clientRoleMappings:
-            awe-admin-portal:
+            awe-staff:
               - "AWE_ADMIN"
         # Service-account user auto-created by Keycloak when the client
         # above has `serviceAccountsEnabled: true`. We grant it the built-in
@@ -161,7 +161,7 @@ keycloak-init:
 
 # ---------------------------------------------------------------------------
 # IAM registration — pushes the AWE admin SPA tile into staff_portal_applications.
-# Token uses awe-admin-resolver (confidential); mnemonic is awe-admin-portal.
+# Token uses awe-admin-resolver (confidential); mnemonic is awe-staff.
 # Commons/Rancher skips Helm hooks — null the annotations there.
 # ---------------------------------------------------------------------------
 iamRegister:
@@ -292,7 +292,7 @@ awe:
       # Why: Caller integrations (e.g. Registry) forward an end-user's JWT
       # to POST /tasks/{id}/decision. That token was minted for the
       # Caller's own client (e.g. registry-staff-portal), so its `aud` is
-      # the Caller client — NOT awe-admin-portal. If we verified audience,
+      # the Caller client — NOT awe-staff. If we verified audience,
       # AWE would 401 every forwarded approver token. With audience empty,
       # AWE accepts any validly-signed token from the trusted `staff`-realm
       # issuer (signature + issuer are still enforced).

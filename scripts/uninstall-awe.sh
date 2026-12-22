@@ -7,7 +7,7 @@
 # that live inside the commons-postgresql instance (not owned by AWE's
 # Helm release, so `helm uninstall` leaves them), and the K8s Secrets
 # that keycloak-init creates with `helm.sh/resource-policy: keep` for
-# the `awe-admin-portal` and `awe-admin-resolver` clients.
+# the `awe-staff` and `awe-admin-resolver` clients.
 #
 # What it does, in order:
 #   1. helm uninstall <release>        (AWE backend + UI workloads, Services,
@@ -15,7 +15,7 @@
 #   2. Delete leftover Jobs + pods     (keycloak-init + postgres-init pin
 #                                        themselves with hook-delete-policy:
 #                                        before-hook-creation)
-#   3. Delete keycloak-init Secrets    (`awe-admin-portal`, `awe-admin-resolver`
+#   3. Delete keycloak-init Secrets    (`awe-staff`, `awe-admin-resolver`
 #                                        — annotated `resource-policy: keep`)
 #   4. Sweep any other leftover        (labels: app.kubernetes.io/instance)
 #      Secrets / ConfigMaps
@@ -38,7 +38,7 @@
 #       [--keycloak-namespace <ns>]    (default: same as --namespace)
 #       [--keycloak-realm <name>]      (default: staff)
 #       [--delete-kc-clients]          (also drop the two Keycloak clients)
-#       [--keep-kc-secrets]            (leave awe-admin-portal / resolver Secrets)
+#       [--keep-kc-secrets]            (leave awe-staff / resolver Secrets)
 #       [--keep-pvs]                   (delete PVCs but not PVs)
 #       [--dry-run]                    (print actions, change nothing)
 #       [--yes]                        (skip interactive confirmation)
@@ -104,7 +104,7 @@ AWE_DB="${RELEASE_UNDERSCORED}"
 AWE_USER="${RELEASE_UNDERSCORED}_user"
 
 # Keycloak client IDs provisioned by AWE's keycloak-init block.
-KC_PORTAL_CLIENT="awe-admin-portal"
+KC_PORTAL_CLIENT="awe-staff"
 KC_RESOLVER_CLIENT="awe-admin-resolver"
 
 # ---------- helpers ----------

@@ -68,7 +68,7 @@ def _extract_roles(claims: dict) -> List[str]:
 
     OpenG2P's staff-realm convention (matching Registry / PBMS) scopes
     authorization roles under a per-service client — `awe-admin` lives
-    under `resource_access.awe-admin-portal.roles`. We also accept realm
+    under `resource_access.awe-staff.roles`. We also accept realm
     roles so legacy deployments and dev-mode fixtures keep working.
     """
     roles: set[str] = set()

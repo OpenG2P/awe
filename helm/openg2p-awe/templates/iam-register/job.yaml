@@ -1,8 +1,7 @@
 {{- if .Values.iamRegister.enabled }}
 # Registers the AWE admin SPA into IAM at install/upgrade time.
 # Token uses the confidential awe-admin-resolver client (the SPA client is
-# public / PKCE). application_mnemonic is awe-admin-portal so staff-portal
-# role-gating matches resource_access on user tokens.
+# public / PKCE). application_mnemonic is awe-staff.
 apiVersion: batch/v1
 kind: Job
 metadata:

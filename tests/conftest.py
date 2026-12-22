@@ -51,7 +51,7 @@ async def admin_token() -> str:
     Dev-mode auth (issuer empty) accepts any unsigned JWT; the test fixture
     crafts one with the role we need. Role is exposed via `realm_access`
     here for simplicity; production tokens carry it under
-    `resource_access.awe-admin-portal.roles` (the auth code accepts both).
+    `resource_access.awe-staff.roles` (the auth code accepts both).
     """
     from jose import jwt
 
