@@ -48,7 +48,7 @@ initAuth()
       '<ul>' +
       '<li>Browser Network tab — did <code>/config.json</code> load with the expected Keycloak URL?</li>' +
       '<li>Can you reach <code>{keycloak.url}/realms/{realm}/.well-known/openid-configuration</code> directly?</li>' +
-      '<li>Does the <code>awe-admin-portal</code> client in Keycloak have a Valid Redirect URI matching <code>' +
+      '<li>Does the <code>awe-staff</code> client in Keycloak have a Valid Redirect URI matching <code>' +
       escapeHtml(window.location.origin) +
       '/*</code>?</li>' +
       '<li>Are AWE UI and Keycloak on the same protocol (both HTTPS)? Mixed content breaks silently.</li>' +

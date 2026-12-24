@@ -3,6 +3,6 @@
   "keycloak": {
     "url": "",
     "realm": "staff",
-    "clientId": "awe-admin-portal"
+    "clientId": "awe-staff"
   }
 }

@@ -111,7 +111,7 @@ async def test_list_keycloak_groups_success(client, admin_token) -> None:
 @pytest.mark.asyncio
 async def test_list_keycloak_clients_success(client, admin_token) -> None:
     mock_clients = [
-        {"client_id": "awe-admin-portal", "name": "AWE Admin Portal"},
+        {"client_id": "awe-staff", "name": "AWE Admin Portal"},
         {"client_id": "registry-staff-portal", "name": "Registry Staff Portal"},
     ]
 
